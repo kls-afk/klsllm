@@ -313,6 +313,164 @@ $$
 Subtracting $m$ prevents unnecessarily large exponentials and does not change
 the softmax probabilities.
 
+### Why the stable LSE expression is equivalent
+
+The original log-sum-exp definition is:
+
+$$
+\operatorname{LSE}(z)=\log\left(\sum_j e^{z_j}\right)
+$$
+
+Let $m$ be the largest logit:
+
+$$
+m=\max_j z_j
+$$
+
+Every exponential can be factored as:
+
+$$
+e^{z_j}=e^m e^{z_j-m}
+$$
+
+Substituting this into the original definition gives:
+
+$$
+\operatorname{LSE}(z)
+=\log\left(\sum_j e^m e^{z_j-m}\right)
+$$
+
+Because $e^m$ is common to every term, it can be factored out of the sum:
+
+$$
+\operatorname{LSE}(z)
+=\log\left(e^m\sum_j e^{z_j-m}\right)
+$$
+
+Using $\log(ab)=\log(a)+\log(b)$ and $\log(e^m)=m$:
+
+$$
+\operatorname{LSE}(z)
+=m+\log\left(\sum_j e^{z_j-m}\right)
+$$
+
+This changes only how the value is calculated, not its mathematical value.
+Because $m$ is the maximum logit, every shifted value satisfies:
+
+$$
+z_j-m\leq 0
+$$
+
+Therefore every exponential $e^{z_j-m}$ is between 0 and 1, avoiding very
+large intermediate numbers.
+
+For example, consider:
+
+$$
+z=[1000,999,998]
+$$
+
+Calculating $e^{1000}$ directly may overflow. The stable calculation uses:
+
+$$
+m=1000
+$$
+
+$$
+z-m=[0,-1,-2]
+$$
+
+$$
+\sum_j e^{z_j-m}
+=e^0+e^{-1}+e^{-2}
+=1+0.367879+0.135335
+=1.503214
+$$
+
+Thus:
+
+$$
+\operatorname{LSE}(z)
+=1000+\log(1.503214)
+=1000.407606
+$$
+
+### Why negative log probability equals LSE minus the target logit
+
+Softmax assigns this probability to the correct token $y$:
+
+$$
+p_y=\frac{e^{z_y}}{\sum_j e^{z_j}}
+$$
+
+Cross-entropy for that target is:
+
+$$
+L=-\log p_y
+$$
+
+Substitute the softmax expression:
+
+$$
+L=-\log\left(\frac{e^{z_y}}{\sum_j e^{z_j}}\right)
+$$
+
+Using $\log(a/b)=\log(a)-\log(b)$:
+
+$$
+L=-\left[
+\log(e^{z_y})
+-\log\left(\sum_j e^{z_j}\right)
+\right]
+$$
+
+Because $\log(e^{z_y})=z_y$ and the second term is
+$\operatorname{LSE}(z)$:
+
+$$
+L=-z_y+\operatorname{LSE}(z)
+$$
+
+Therefore:
+
+$$
+\boxed{L=\operatorname{LSE}(z)-z_y}
+$$
+
+For a numerical check, let:
+
+$$
+z=[1,2,3],\qquad y=2
+$$
+
+Here, $y=2$ means the zero-based target index is 2, so $z_y=3$. Then:
+
+$$
+\operatorname{LSE}(z)
+=\log(e^1+e^2+e^3)
+\approx3.407606
+$$
+
+The LSE form gives:
+
+$$
+L=3.407606-3=0.407606
+$$
+
+The softmax probability form gives:
+
+$$
+p_y=\frac{e^3}{e^1+e^2+e^3}\approx0.665241
+$$
+
+$$
+-\log(0.665241)\approx0.407606
+$$
+
+Both forms produce the same loss. In practice, cross-entropy implementations
+use the stable LSE form rather than first constructing potentially enormous
+exponentials.
+
 ## 8. Loss for position 0: predict `I`
 
 The logits are:
