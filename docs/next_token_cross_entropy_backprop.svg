@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2260" viewBox="0 0 1800 2260" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">MiniMind next-token cross-entropy and backpropagation</title>
+<desc id="svgDesc">A detailed diagram of next-token logit and label alignment, masked mean cross-entropy, gradients with respect to logits, gradient flow through the language-model head, final normalization, decoder blocks, token embeddings, tied weights, and the optimizer.</desc>
+<defs>
+  <marker id="arrowForward" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#1677a8"/>
+  </marker>
+  <marker id="arrowBackward" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#c2414b"/>
+  </marker>
+  <marker id="arrowTie" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#7952b3"/>
+  </marker>
+  <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+    <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#172033" flood-opacity="0.11"/>
+  </filter>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+    .title { font-size: 43px; font-weight: 800; }
+    .subtitle { font-size: 21px; fill: #475467; }
+    .section { font-size: 25px; font-weight: 800; fill: #ffffff; }
+    .node-title { font-size: 22px; font-weight: 750; }
+    .body { font-size: 18px; fill: #344054; }
+    .small { font-size: 16px; fill: #475467; }
+    .formula { font-size: 20px; font-weight: 650; fill: #172033; }
+    .table-head { font-size: 16px; font-weight: 700; fill: #344054; }
+    .table-cell { font-size: 16px; fill: #344054; }
+  </style>
+</defs>
+
+<rect width="1800" height="2260" fill="#f7f8fb"/>
+<text x="70" y="72" class="title">Next-token cross-entropy → backpropagation</text>
+<text x="72" y="111" class="subtitle">From vocabulary logits back through the LM head, decoder, embeddings, and optimizer</text>
+
+<g transform="translate(1040 91)">
+  <line x1="0" y1="0" x2="46" y2="0" stroke="#1677a8" stroke-width="4" marker-end="url(#arrowForward)"/>
+  <text x="58" y="6" class="small">forward values</text>
+  <line x1="220" y1="0" x2="266" y2="0" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+  <text x="278" y="6" class="small">backward gradients</text>
+  <line x1="493" y1="0" x2="539" y2="0" stroke="#7952b3" stroke-width="4" stroke-dasharray="8 6" marker-end="url(#arrowTie)"/>
+  <text x="551" y="6" class="small">tied parameter</text>
+</g>
+
+<rect x="55" y="145" width="1690" height="555" rx="22" fill="#ffffff" stroke="#1677a8" stroke-width="2"/>
+<rect x="55" y="145" width="1690" height="58" rx="22" fill="#1677a8"/>
+<text x="82" y="183" class="section">A. FORWARD PASS: align next-token targets and calculate one scalar loss</text>
+
+<rect x="90" y="232" width="470" height="125" rx="14" fill="#e8f5fb" stroke="#1677a8" stroke-width="2" filter="url(#shadow)"/>
+<text x="115" y="267" class="node-title">1. Vocabulary logits</text>
+<text x="115" y="299" class="formula">Z = H_final Wᵀ</text>
+<text x="115" y="330" class="body">[B, T, V] — one score per vocabulary item</text>
+
+<line x1="560" y1="294" x2="618" y2="294" stroke="#1677a8" stroke-width="4" marker-end="url(#arrowForward)"/>
+
+<rect x="630" y="232" width="510" height="125" rx="14" fill="#e8f5fb" stroke="#1677a8" stroke-width="2" filter="url(#shadow)"/>
+<text x="655" y="267" class="node-title">2. Shift predictions and labels</text>
+<text x="655" y="299" class="formula">X = Z[..., :-1, :]   Y = labels[..., 1:]</text>
+<text x="655" y="330" class="body">logit at t predicts the target token at t+1</text>
+
+<line x1="1140" y1="294" x2="1198" y2="294" stroke="#1677a8" stroke-width="4" marker-end="url(#arrowForward)"/>
+
+<rect x="1210" y="232" width="500" height="125" rx="14" fill="#e8f5fb" stroke="#1677a8" stroke-width="2" filter="url(#shadow)"/>
+<text x="1235" y="267" class="node-title">3. Per-target cross-entropy, then mean</text>
+<text x="1235" y="299" class="formula">ℓₜ = −log softmax(Xₜ)[Yₜ]</text>
+<text x="1235" y="330" class="body">L = sum of valid ℓₜ / M valid targets</text>
+
+<text x="95" y="396" class="node-title">Concrete alignment from the document's toy sequence</text>
+<text x="95" y="424" class="small">The logits row is indexed by the context position; the target is the next sequence token.</text>
+
+<rect x="90" y="443" width="1620" height="37" rx="6" fill="#eaf0f6"/>
+<text x="110" y="468" class="table-head">Logit position t</text>
+<text x="310" y="468" class="table-head">Context ends with</text>
+<text x="670" y="468" class="table-head">Aligned target at t+1</text>
+<text x="1060" y="468" class="table-head">Training status</text>
+<text x="1380" y="468" class="table-head">Direct CE gradient?</text>
+<g stroke="#e4e7ec" stroke-width="1">
+  <line x1="90" y1="514" x2="1710" y2="514"/>
+  <line x1="90" y1="548" x2="1710" y2="548"/>
+  <line x1="90" y1="582" x2="1710" y2="582"/>
+  <line x1="90" y1="616" x2="1710" y2="616"/>
+  <line x1="90" y1="650" x2="1710" y2="650"/>
+</g>
+<text x="130" y="503" class="table-cell">0</text><text x="310" y="503" class="table-cell">&lt;bos&gt;</text><text x="670" y="503" class="table-cell">ID 2 — “I”</text><text x="1060" y="503" class="table-cell">valid</text><text x="1380" y="503" class="table-cell">yes</text>
+<text x="130" y="537" class="table-cell">1</text><text x="310" y="537" class="table-cell">“I”</text><text x="670" y="537" class="table-cell">ID 3 — “ like”</text><text x="1060" y="537" class="table-cell">valid</text><text x="1380" y="537" class="table-cell">yes</text>
+<text x="130" y="571" class="table-cell">2</text><text x="310" y="571" class="table-cell">“like”</text><text x="670" y="571" class="table-cell">ID 4 — “ pizza”</text><text x="1060" y="571" class="table-cell">valid</text><text x="1380" y="571" class="table-cell">yes</text>
+<text x="130" y="605" class="table-cell">3</text><text x="310" y="605" class="table-cell">“pizza”</text><text x="670" y="605" class="table-cell">ID 5 — &lt;eos&gt;</text><text x="1060" y="605" class="table-cell">valid</text><text x="1380" y="605" class="table-cell">yes</text>
+<text x="130" y="639" class="table-cell">4</text><text x="310" y="639" class="table-cell">&lt;eos&gt;</text><text x="670" y="639" class="table-cell">-100 (ignored)</text><text x="1060" y="639" class="table-cell">masked target</text><text x="1380" y="639" class="table-cell">zero</text>
+<text x="95" y="678" class="small">Position 5 logits are dropped by :-1 because there is no target to their right. Here M = 4 valid targets.</text>
+
+<rect x="55" y="730" width="1690" height="1390" rx="22" fill="#ffffff" stroke="#c2414b" stroke-width="2"/>
+<rect x="55" y="730" width="1690" height="58" rx="22" fill="#c2414b"/>
+<text x="82" y="768" class="section">B. BACKWARD PASS: take the loss gradient back to the learned parameters</text>
+
+<rect x="570" y="820" width="660" height="94" rx="14" fill="#fff0f0" stroke="#c2414b" stroke-width="2" filter="url(#shadow)"/>
+<text x="900" y="855" text-anchor="middle" class="node-title">Start from the scalar mean loss</text>
+<text x="900" y="887" text-anchor="middle" class="formula">L_mean = (ℓ₀ + ℓ₁ + ℓ₂ + ℓ₃) / 4</text>
+
+<line x1="900" y1="914" x2="900" y2="946" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+
+<rect x="455" y="952" width="890" height="160" rx="14" fill="#fff0f0" stroke="#c2414b" stroke-width="2" filter="url(#shadow)"/>
+<text x="900" y="986" text-anchor="middle" class="node-title">4. Gradient at each valid next-token logit</text>
+<text x="900" y="1020" text-anchor="middle" class="formula">gₜ,v = ∂L_mean/∂Zₜ,v = (pₜ,v − 1[v = Yₜ]) / M</text>
+<text x="900" y="1051" text-anchor="middle" class="body">For the example M = 4. Correct-token entry is negative; other entries are positive.</text>
+<text x="900" y="1081" text-anchor="middle" class="small">Ignored target (-100): no direct CE gradient. Dropped final logit row: no direct CE gradient.</text>
+
+<path d="M 900 1112 V 1140 H 475 V 1162" fill="none" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+<path d="M 900 1140 H 1325 V 1162" fill="none" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+
+<rect x="100" y="1170" width="750" height="145" rx="14" fill="#fff7e6" stroke="#d99000" stroke-width="2"/>
+<text x="125" y="1205" class="node-title">5a. Gradient through the LM head to hidden states</text>
+<text x="125" y="1242" class="formula">Zₜ = Hₜ Wᵀ</text>
+<text x="125" y="1277" class="formula">∂L/∂Hₜ = gₜ W</text>
+<text x="125" y="1302" class="small">This signal continues into the final normalization and decoder.</text>
+
+<rect x="950" y="1170" width="750" height="145" rx="14" fill="#f3edff" stroke="#7952b3" stroke-width="2"/>
+<text x="975" y="1205" class="node-title">5b. Gradient for the LM-head matrix</text>
+<text x="975" y="1242" class="formula">∂L/∂W_head = Σₜ gₜᵀ Hₜ</text>
+<text x="975" y="1277" class="body">This is the output-projection contribution to W's gradient.</text>
+<text x="975" y="1302" class="small">The actual matrix is tied to the token-embedding matrix.</text>
+
+<line x1="475" y1="1315" x2="475" y2="1350" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+<rect x="185" y="1360" width="580" height="96" rx="14" fill="#fff7e6" stroke="#d99000" stroke-width="2"/>
+<text x="475" y="1397" text-anchor="middle" class="node-title">6. Final RMSNorm backward</text>
+<text x="475" y="1431" text-anchor="middle" class="body">Pass gradient to its input and its learned scale.</text>
+
+<line x1="475" y1="1456" x2="475" y2="1490" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+<rect x="120" y="1500" width="710" height="220" rx="14" fill="#eaf5ff" stroke="#4285b4" stroke-width="2"/>
+<text x="475" y="1538" text-anchor="middle" class="node-title">7. Decoder blocks, in reverse order</text>
+<text x="475" y="1577" text-anchor="middle" class="formula">Block 8 → Block 7 → ... → Block 1</text>
+<text x="155" y="1615" class="body">• Each residual addition sends gradient down both paths.</text>
+<text x="155" y="1647" class="body">• Attention gradients flow through Q/K/V and causal positions.</text>
+<text x="155" y="1679" class="body">• MLP / expert and normalization parameters receive gradients.</text>
+<text x="475" y="1706" text-anchor="middle" class="small">Earlier positions can receive gradient from later valid predictions via attention.</text>
+
+<line x1="475" y1="1720" x2="475" y2="1752" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+<rect x="155" y="1762" width="640" height="122" rx="14" fill="#e8f5fb" stroke="#1677a8" stroke-width="2"/>
+<text x="475" y="1799" text-anchor="middle" class="node-title">8. Token embedding lookup backward</text>
+<text x="475" y="1834" text-anchor="middle" class="body">Hidden-state gradients accumulate into used embedding rows.</text>
+<text x="475" y="1864" text-anchor="middle" class="small">Token IDs are integers: no gradient is computed for the IDs themselves.</text>
+
+<path d="M 795 1822 H 925 V 1785 H 965" fill="none" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+<path d="M 1325 1315 V 1742 H 1450 V 1768" fill="none" stroke="#7952b3" stroke-width="4" stroke-dasharray="9 7" marker-end="url(#arrowTie)"/>
+<rect x="965" y="1772" width="675" height="136" rx="14" fill="#f3edff" stroke="#7952b3" stroke-width="2"/>
+<text x="1302" y="1808" text-anchor="middle" class="node-title">9. Accumulate tied embedding / LM-head gradient</text>
+<text x="1302" y="1845" text-anchor="middle" class="formula">∂L/∂W_shared = ∂L/∂W_head + ∂L/∂W_embed</text>
+<text x="1302" y="1877" text-anchor="middle" class="small">PyTorch adds both paths into the same parameter's .grad.</text>
+
+<path d="M 1302 1908 V 1940 H 900 V 1960" fill="none" stroke="#c2414b" stroke-width="4" marker-end="url(#arrowBackward)"/>
+<text x="930" y="1934" class="small">along with gradients for all other learned parameters</text>
+<rect x="390" y="1968" width="1020" height="112" rx="16" fill="#eaf7ef" stroke="#25834a" stroke-width="2" filter="url(#shadow)"/>
+<text x="900" y="2007" text-anchor="middle" class="node-title">10. Training step updates parameters</text>
+<text x="900" y="2042" text-anchor="middle" class="body">Accumulate microbatches → unscale → clip global gradient norm → AdamW step</text>
+<text x="900" y="2071" text-anchor="middle" class="small">MiniMind divides loss by accumulation_steps before backward; AMP scaling is unscaled before clipping.</text>
+
+<text x="80" y="2110" class="small">For dense pretraining aux_loss is zero. With MoE, its auxiliary term adds a separate router gradient; it does not change the CE derivative shown above.</text>
+</svg>
