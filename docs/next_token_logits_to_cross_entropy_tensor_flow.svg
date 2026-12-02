@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2660" viewBox="0 0 1800 2660" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">Tensor flow between next-token logits and cross-entropy</title>
+<desc id="svgDesc">A toy MiniMind example with batch one, sequence length six, and vocabulary size six. It shows the full logits tensor, causal next-token alignment, ignored target, per-position cross-entropy, mean loss, and the gradient tensor returned to the original logits.</desc>
+<defs>
+  <marker id="forwardArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#1677a8"/>
+  </marker>
+  <marker id="backwardArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#c2414b"/>
+  </marker>
+  <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+    <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#172033" flood-opacity="0.11"/>
+  </filter>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+    .title { font-size: 41px; font-weight: 800; }
+    .subtitle { font-size: 21px; fill: #475467; }
+    .section { font-size: 24px; font-weight: 800; fill: #ffffff; }
+    .node-title { font-size: 21px; font-weight: 750; }
+    .body { font-size: 18px; fill: #344054; }
+    .small { font-size: 16px; fill: #475467; }
+    .formula { font-size: 20px; font-weight: 650; fill: #172033; }
+    .table-head { font-size: 16px; font-weight: 700; fill: #344054; }
+    .table-cell { font-size: 17px; fill: #344054; }
+    .matrix-cell { font-size: 17px; font-family: Consolas, "Courier New", monospace; fill: #344054; }
+  </style>
+</defs>
+
+<rect width="1800" height="2660" fill="#f7f8fb"/>
+<text x="65" y="70" class="title">Next-token logits ↔ cross-entropy: tensor connections</text>
+<text x="68" y="108" class="subtitle">Toy example only: batch B=1, sequence T=6, vocabulary V=6; backprop stops at the original logits tensor</text>
+
+<g transform="translate(1135 142)">
+  <line x1="0" y1="0" x2="46" y2="0" stroke="#1677a8" stroke-width="4" marker-end="url(#forwardArrow)"/>
+  <text x="58" y="6" class="small">forward tensor values</text>
+  <line x1="265" y1="0" x2="311" y2="0" stroke="#c2414b" stroke-width="4" marker-end="url(#backwardArrow)"/>
+  <text x="323" y="6" class="small">gradient back to logits</text>
+</g>
+
+<rect x="55" y="170" width="1690" height="860" rx="22" fill="#ffffff" stroke="#1677a8" stroke-width="2"/>
+<rect x="55" y="170" width="1690" height="58" rx="22" fill="#1677a8"/>
+<text x="82" y="208" class="section">A. FORWARD: original logits → shifted prediction/target tensors → mean cross-entropy</text>
+
+<rect x="80" y="255" width="930" height="540" rx="14" fill="#f5fbfe" stroke="#1677a8" stroke-width="2"/>
+<text x="105" y="291" class="node-title">1. Original logits tensor Z</text>
+<text x="105" y="319" class="small">Shape [1, 6, 6] = [batch, sequence position, vocabulary ID]</text>
+<text x="125" y="363" class="table-head">sequence t</text>
+<text x="335" y="363" class="table-head">v=0</text>
+<text x="455" y="363" class="table-head">v=1</text>
+<text x="575" y="363" class="table-head">v=2</text>
+<text x="695" y="363" class="table-head">v=3</text>
+<text x="815" y="363" class="table-head">v=4</text>
+<text x="935" y="363" class="table-head">v=5</text>
+<g stroke="#d8e6ef" stroke-width="1">
+  <line x1="100" y1="378" x2="990" y2="378"/>
+  <line x1="100" y1="428" x2="990" y2="428"/>
+  <line x1="100" y1="478" x2="990" y2="478"/>
+  <line x1="100" y1="528" x2="990" y2="528"/>
+  <line x1="100" y1="578" x2="990" y2="578"/>
+  <line x1="100" y1="628" x2="990" y2="628"/>
+  <line x1="100" y1="678" x2="990" y2="678"/>
+</g>
+<text x="125" y="412" class="table-cell">t=0 &lt;bos&gt;</text><text x="335" y="412" class="matrix-cell">0.00</text><text x="455" y="412" class="matrix-cell">0.90</text><text x="575" y="412" class="matrix-cell">2.00</text><text x="695" y="412" class="matrix-cell">0.20</text><text x="815" y="412" class="matrix-cell">2.20</text><text x="935" y="412" class="matrix-cell">-1.80</text>
+<text x="125" y="462" class="table-cell">t=1 I</text><text x="335" y="462" class="matrix-cell">0.00</text><text x="455" y="462" class="matrix-cell">-0.95</text><text x="575" y="462" class="matrix-cell">0.10</text><text x="695" y="462" class="matrix-cell">2.00</text><text x="815" y="462" class="matrix-cell">2.10</text><text x="935" y="462" class="matrix-cell">1.90</text>
+<text x="125" y="512" class="table-cell">t=2 like</text><text x="335" y="512" class="matrix-cell">0.00</text><text x="455" y="512" class="matrix-cell">0.00</text><text x="575" y="512" class="matrix-cell">1.50</text><text x="695" y="512" class="matrix-cell">1.50</text><text x="815" y="512" class="matrix-cell">3.00</text><text x="935" y="512" class="matrix-cell">0.00</text>
+<text x="125" y="562" class="table-cell">t=3 pizza</text><text x="335" y="562" class="matrix-cell">0.00</text><text x="455" y="562" class="matrix-cell">-1.25</text><text x="575" y="562" class="matrix-cell">-0.50</text><text x="695" y="562" class="matrix-cell">2.00</text><text x="815" y="562" class="matrix-cell">1.50</text><text x="935" y="562" class="matrix-cell">2.50</text>
+<text x="125" y="612" class="table-cell">t=4 &lt;eos&gt;</text><text x="335" y="612" class="matrix-cell">0.00</text><text x="455" y="612" class="matrix-cell">0.00</text><text x="575" y="612" class="matrix-cell">0.00</text><text x="695" y="612" class="matrix-cell">0.00</text><text x="815" y="612" class="matrix-cell">0.00</text><text x="935" y="612" class="matrix-cell">0.00</text>
+<text x="125" y="662" class="table-cell">t=5 &lt;pad&gt;</text><text x="335" y="662" class="matrix-cell">0.00</text><text x="455" y="662" class="matrix-cell">0.25</text><text x="575" y="662" class="matrix-cell">0.30</text><text x="695" y="662" class="matrix-cell">-0.20</text><text x="815" y="662" class="matrix-cell">0.10</text><text x="935" y="662" class="matrix-cell">-0.50</text>
+<text x="105" y="715" class="body">Rows are time positions t; columns v are candidate vocabulary token IDs.</text>
+<text x="105" y="746" class="small">Every row is a six-class logit vector, not a probability vector.</text>
+<text x="105" y="777" class="small">These are the exact toy logits in next_token_training_loss_calculation.md.</text>
+
+<line x1="1010" y1="492" x2="1075" y2="492" stroke="#1677a8" stroke-width="4" marker-end="url(#forwardArrow)"/>
+
+<rect x="1090" y="255" width="625" height="245" rx="14" fill="#e8f5fb" stroke="#1677a8" stroke-width="2"/>
+<text x="1118" y="292" class="node-title">2. Slice logits and shift labels</text>
+<text x="1118" y="332" class="formula">X = Z[..., :-1, :]</text>
+<text x="1118" y="365" class="body">X shape [1, 5, 6]: keep logit rows t=0…4</text>
+<text x="1118" y="408" class="formula">Y = labels[..., 1:] = [2, 3, 4, 5, -100]</text>
+<text x="1118" y="441" class="body">Y shape [1, 5]; each Y[t] is the target at t+1</text>
+<text x="1118" y="474" class="small">-100 is an ignore marker, not a vocabulary ID.</text>
+
+<rect x="1090" y="520" width="625" height="275" rx="14" fill="#f1f8fc" stroke="#80b7d1" stroke-width="2"/>
+<text x="1118" y="557" class="node-title">The five aligned prediction rows</text>
+<text x="1120" y="595" class="table-head">logit t</text><text x="1240" y="595" class="table-head">visible context</text><text x="1480" y="595" class="table-head">Y[t] / next token</text>
+<g stroke="#d8e6ef" stroke-width="1">
+  <line x1="1115" y1="606" x2="1690" y2="606"/>
+  <line x1="1115" y1="641" x2="1690" y2="641"/>
+  <line x1="1115" y1="676" x2="1690" y2="676"/>
+  <line x1="1115" y1="711" x2="1690" y2="711"/>
+  <line x1="1115" y1="746" x2="1690" y2="746"/>
+</g>
+<text x="1130" y="632" class="table-cell">0</text><text x="1240" y="632" class="table-cell">&lt;bos&gt;</text><text x="1480" y="632" class="table-cell">2 — I</text>
+<text x="1130" y="667" class="table-cell">1</text><text x="1240" y="667" class="table-cell">&lt;bos&gt; I</text><text x="1480" y="667" class="table-cell">3 — like</text>
+<text x="1130" y="702" class="table-cell">2</text><text x="1240" y="702" class="table-cell">&lt;bos&gt; I like</text><text x="1480" y="702" class="table-cell">4 — pizza</text>
+<text x="1130" y="737" class="table-cell">3</text><text x="1240" y="737" class="table-cell">&lt;bos&gt; I like pizza</text><text x="1480" y="737" class="table-cell">5 — &lt;eos&gt;</text>
+<text x="1130" y="772" class="table-cell">4</text><text x="1240" y="772" class="table-cell">&lt;bos&gt; I like pizza &lt;eos&gt;</text><text x="1480" y="772" class="table-cell">-100 — ignore</text>
+
+<path d="M 1398 795 V 825 H 585 V 850" fill="none" stroke="#1677a8" stroke-width="4" marker-end="url(#forwardArrow)"/>
+<text x="910" y="819" class="small">flatten X to [5,6] and Y to [5]</text>
+
+<rect x="80" y="855" width="1010" height="145" rx="14" fill="#e8f5fb" stroke="#1677a8" stroke-width="2"/>
+<text x="108" y="892" class="node-title">3. Cross-entropy for each row (stable log-softmax internally)</text>
+<text x="108" y="931" class="formula">ℓₜ = logsumexp(Xₜ) − Xₜ,Y[t] = −log pₜ,Y[t]</text>
+<text x="108" y="970" class="body">F.cross_entropy(flat_X, flat_Y, ignore_index=-100, reduction="mean")</text>
+
+<line x1="1090" y1="927" x2="1150" y2="927" stroke="#1677a8" stroke-width="4" marker-end="url(#forwardArrow)"/>
+
+<rect x="1165" y="855" width="550" height="145" rx="14" fill="#e8f5fb" stroke="#1677a8" stroke-width="2"/>
+<text x="1192" y="892" class="node-title">4. Average valid row losses</text>
+<text x="1192" y="931" class="formula">M = 4; ignored row is excluded</text>
+<text x="1192" y="970" class="formula">Lmean = (1.056845 + 1.208140</text>
+<text x="1295" y="994" class="formula">+ 0.467263 + 0.756028) / 4 = 0.872069</text>
+
+<rect x="55" y="1070" width="1690" height="1510" rx="22" fill="#ffffff" stroke="#c2414b" stroke-width="2"/>
+<rect x="55" y="1070" width="1690" height="58" rx="22" fill="#c2414b"/>
+<text x="82" y="1108" class="section">B. BACKWARD: calculate dL/dZ, restoring the original [1,6,6] logits layout</text>
+
+<path d="M 1440 1000 V 1045 H 1510 V 1168" fill="none" stroke="#c2414b" stroke-width="4" marker-end="url(#backwardArrow)"/>
+<text x="1530" y="1062" class="small">start from Lmean</text>
+
+<rect x="260" y="1175" width="1280" height="158" rx="14" fill="#fff0f0" stroke="#c2414b" stroke-width="2" filter="url(#shadow)"/>
+<text x="900" y="1212" text-anchor="middle" class="node-title">5. Gradient from the mean loss to the five row losses</text>
+<text x="900" y="1253" text-anchor="middle" class="formula">∂Lmean/∂ℓ = [1/4, 1/4, 1/4, 1/4, 0]</text>
+<text x="900" y="1292" text-anchor="middle" class="body">Each valid loss contributes 1/M; the ignored target contributes zero.</text>
+
+<line x1="900" y1="1333" x2="900" y2="1372" stroke="#c2414b" stroke-width="4" marker-end="url(#backwardArrow)"/>
+
+<rect x="160" y="1382" width="1480" height="230" rx="14" fill="#fff0f0" stroke="#c2414b" stroke-width="2"/>
+<text x="900" y="1420" text-anchor="middle" class="node-title">6. Softmax + cross-entropy derivative for every vocabulary column v</text>
+<text x="900" y="1461" text-anchor="middle" class="formula">∂Lmean/∂X[t,v] = (softmax(X[t])[v] − 1[v = Y[t]]) / 4</text>
+<text x="900" y="1501" text-anchor="middle" class="body">At the correct vocabulary ID, subtract 1; at all other IDs, subtract 0.</text>
+<text x="900" y="1541" text-anchor="middle" class="formula">t=0, Y[0]=2: [0.011759, 0.028922, −0.163112, 0.014362, 0.106125, 0.001944]</text>
+<text x="900" y="1581" text-anchor="middle" class="small">This is dL/dX with shape [1,5,6]. The ignored row t=4 is [0,0,0,0,0,0].</text>
+
+<line x1="900" y1="1612" x2="900" y2="1650" stroke="#c2414b" stroke-width="4" marker-end="url(#backwardArrow)"/>
+<rect x="260" y="1660" width="1280" height="100" rx="14" fill="#fff7e6" stroke="#d99000" stroke-width="2"/>
+<text x="900" y="1698" text-anchor="middle" class="node-title">7. Back through the slice X = Z[..., :-1, :]</text>
+<text x="900" y="1734" text-anchor="middle" class="body">Copy dL/dX rows 0–4 to dL/dZ; append an all-zero gradient row for original logit position 5.</text>
+
+<line x1="900" y1="1760" x2="900" y2="1794" stroke="#c2414b" stroke-width="4" marker-end="url(#backwardArrow)"/>
+
+<rect x="75" y="1805" width="1220" height="610" rx="14" fill="#fff8f8" stroke="#c2414b" stroke-width="2"/>
+<text x="105" y="1843" class="node-title">8. Final gradient tensor ∂Lmean/∂Z — shape [1, 6, 6]</text>
+<text x="130" y="1884" class="table-head">sequence t</text>
+<text x="345" y="1884" class="table-head">v=0</text><text x="490" y="1884" class="table-head">v=1</text><text x="635" y="1884" class="table-head">v=2</text>
+<text x="780" y="1884" class="table-head">v=3</text><text x="925" y="1884" class="table-head">v=4</text><text x="1070" y="1884" class="table-head">v=5</text>
+<g stroke="#eadada" stroke-width="1">
+  <line x1="100" y1="1900" x2="1270" y2="1900"/>
+  <line x1="100" y1="1965" x2="1270" y2="1965"/>
+  <line x1="100" y1="2030" x2="1270" y2="2030"/>
+  <line x1="100" y1="2095" x2="1270" y2="2095"/>
+  <line x1="100" y1="2160" x2="1270" y2="2160"/>
+  <line x1="100" y1="2225" x2="1270" y2="2225"/>
+  <line x1="100" y1="2290" x2="1270" y2="2290"/>
+</g>
+<text x="130" y="1943" class="table-cell">t=0 valid</text><text x="345" y="1943" class="matrix-cell">0.011759</text><text x="490" y="1943" class="matrix-cell">0.028922</text><text x="635" y="1943" class="matrix-cell">-0.163112</text><text x="780" y="1943" class="matrix-cell">0.014362</text><text x="925" y="1943" class="matrix-cell">0.106125</text><text x="1070" y="1943" class="matrix-cell">0.001944</text>
+<text x="130" y="2008" class="table-cell">t=1 valid</text><text x="345" y="2008" class="matrix-cell">0.010108</text><text x="490" y="2008" class="matrix-cell">0.003909</text><text x="635" y="2008" class="matrix-cell">0.011171</text><text x="780" y="2008" class="matrix-cell">-0.175312</text><text x="925" y="2008" class="matrix-cell">0.082543</text><text x="1070" y="2008" class="matrix-cell">0.067581</text>
+<text x="130" y="2073" class="table-cell">t=2 valid</text><text x="345" y="2073" class="matrix-cell">0.007801</text><text x="490" y="2073" class="matrix-cell">0.007801</text><text x="635" y="2073" class="matrix-cell">0.034960</text><text x="780" y="2073" class="matrix-cell">0.034960</text><text x="925" y="2073" class="matrix-cell">-0.093321</text><text x="1070" y="2073" class="matrix-cell">0.007801</text>
+<text x="130" y="2138" class="table-cell">t=3 valid</text><text x="345" y="2138" class="matrix-cell">0.009635</text><text x="490" y="2138" class="matrix-cell">0.002761</text><text x="635" y="2138" class="matrix-cell">0.005844</text><text x="780" y="2138" class="matrix-cell">0.071196</text><text x="925" y="2138" class="matrix-cell">0.043182</text><text x="1070" y="2138" class="matrix-cell">-0.132618</text>
+<text x="130" y="2203" class="table-cell">t=4 ignored</text><text x="345" y="2203" class="matrix-cell">0.000000</text><text x="490" y="2203" class="matrix-cell">0.000000</text><text x="635" y="2203" class="matrix-cell">0.000000</text><text x="780" y="2203" class="matrix-cell">0.000000</text><text x="925" y="2203" class="matrix-cell">0.000000</text><text x="1070" y="2203" class="matrix-cell">0.000000</text>
+<text x="130" y="2268" class="table-cell">t=5 dropped</text><text x="345" y="2268" class="matrix-cell">0.000000</text><text x="490" y="2268" class="matrix-cell">0.000000</text><text x="635" y="2268" class="matrix-cell">0.000000</text><text x="780" y="2268" class="matrix-cell">0.000000</text><text x="925" y="2268" class="matrix-cell">0.000000</text><text x="1070" y="2268" class="matrix-cell">0.000000</text>
+<text x="105" y="2332" class="small">Rows t=0…4 equal dL/dX; the last zero row is restored by the slice's backward pass.</text>
+<text x="105" y="2364" class="small">This diagram ends at logits: no gradient is followed into the LM head or decoder.</text>
+
+<rect x="1325" y="1805" width="400" height="610" rx="14" fill="#fff8f8" stroke="#e5a0a5" stroke-width="2"/>
+<text x="1350" y="1843" class="node-title">How to read the tensor</text>
+<text x="1350" y="1890" class="body">Axis meanings:</text>
+<text x="1350" y="1922" class="body">• batch: size 1</text>
+<text x="1350" y="1954" class="body">• t: sequence position</text>
+<text x="1350" y="1986" class="body">• v: vocabulary ID</text>
+<line x1="1350" y1="2010" x2="1695" y2="2010" stroke="#e5a0a5" stroke-width="1"/>
+<text x="1350" y="2048" class="body">Why are two rows zero?</text>
+<text x="1350" y="2085" class="small">t=4: its target is -100, so CE ignores it.</text>
+<text x="1350" y="2134" class="small">t=5: the logits slice removes it because</text>
+<text x="1350" y="2162" class="small">there is no next target to compare against.</text>
+<line x1="1350" y1="2190" x2="1695" y2="2190" stroke="#e5a0a5" stroke-width="1"/>
+<text x="1350" y="2228" class="body">Sign of each valid row:</text>
+<text x="1350" y="2265" class="small">target vocabulary column: p − 1</text>
+<text x="1350" y="2293" class="small">(negative); other columns: p</text>
+<text x="1350" y="2340" class="small">Each row's entries sum to ~0.</text>
+<text x="1350" y="2375" class="small">All values rounded for display.</text>
+
+<text x="75" y="2535" class="small">Forward arrow: values flow logits → cross-entropy. Backward arrow: derivatives flow loss → original logits. MiniMind uses ignore_index=-100 and mean reduction.</text>
+</svg>
