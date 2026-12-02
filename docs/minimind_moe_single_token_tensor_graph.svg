@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1060" viewBox="0 0 1800 1060" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">Single-token MiniMind MoE tensor and gradient connections</title>
+<desc id="svgDesc">A compact tensor graph for one token showing attention residual normalization, router linear scores, softmax probabilities, hard top-1 expert selection, straight-through weight, selected expert output, residual addition, and the gradient paths that do and do not pass through top-k.</desc>
+<defs>
+  <marker id="forward" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#1677a8"/>
+  </marker>
+  <marker id="gradient" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#c2414b"/>
+  </marker>
+  <marker id="control" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#7952b3"/>
+  </marker>
+  <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+    <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#172033" flood-opacity="0.10"/>
+  </filter>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+    .title { font-size: 35px; font-weight: 800; }
+    .subtitle { font-size: 18px; fill: #475467; }
+    .section { font-size: 20px; font-weight: 800; fill: #ffffff; }
+    .node-title { font-size: 17px; font-weight: 750; }
+    .body { font-size: 15px; fill: #344054; }
+    .small { font-size: 14px; fill: #475467; }
+    .formula { font-size: 16px; font-weight: 650; fill: #172033; }
+    .tensor { fill: #e8f5fb; stroke: #1677a8; }
+    .operation { fill: #ffffff; stroke: #667085; }
+    .router { fill: #edf8f2; stroke: #25834a; }
+    .expert { fill: #fff3e8; stroke: #d65f2e; }
+    .gradient-box { fill: #fff0f0; stroke: #c2414b; }
+  </style>
+</defs>
+
+<rect width="1800" height="1060" fill="#f7f8fb"/>
+<text x="55" y="58" class="title">One token through a MiniMind MoE layer</text>
+<text x="58" y="90" class="subtitle">Tensor shapes and the top-1 straight-through gradient; H = hidden size, E = 4 experts</text>
+<g transform="translate(1130 82)">
+  <line x1="0" y1="0" x2="42" y2="0" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+  <text x="52" y="5" class="small">forward tensor</text>
+  <line x1="165" y1="0" x2="207" y2="0" stroke="#c2414b" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#gradient)"/>
+  <text x="217" y="5" class="small">backward gradient</text>
+  <line x1="390" y1="0" x2="432" y2="0" stroke="#7952b3" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#control)"/>
+  <text x="442" y="5" class="small">routing control</text>
+</g>
+
+<rect x="45" y="120" width="1710" height="520" rx="18" fill="#ffffff" stroke="#1677a8" stroke-width="2"/>
+<rect x="45" y="120" width="1710" height="44" rx="18" fill="#1677a8"/>
+<text x="68" y="149" class="section">FORWARD: scores choose a path; selected expert output returns to the residual stream</text>
+
+<rect x="70" y="200" width="150" height="88" rx="12" class="tensor" stroke-width="2"/>
+<text x="145" y="232" text-anchor="middle" class="node-title">h_attn</text>
+<text x="145" y="260" text-anchor="middle" class="body">[1,H]</text>
+
+<line x1="220" y1="244" x2="248" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="258" y="200" width="132" height="88" rx="12" class="operation" stroke-width="2"/>
+<text x="324" y="232" text-anchor="middle" class="node-title">RMSNorm</text>
+<text x="324" y="260" text-anchor="middle" class="body">same shape</text>
+
+<line x1="390" y1="244" x2="413" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="423" y="200" width="138" height="88" rx="12" class="tensor" stroke-width="2"/>
+<text x="492" y="232" text-anchor="middle" class="node-title">u</text>
+<text x="492" y="260" text-anchor="middle" class="body">[1,H]</text>
+
+<line x1="561" y1="244" x2="584" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="594" y="190" width="180" height="108" rx="12" class="router" stroke-width="2"/>
+<text x="684" y="224" text-anchor="middle" class="node-title">Router Linear</text>
+<text x="684" y="252" text-anchor="middle" class="formula">W_router [E,H]</text>
+<text x="684" y="278" text-anchor="middle" class="body">r = u W_routerᵀ</text>
+
+<line x1="774" y1="244" x2="794" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="804" y="200" width="132" height="88" rx="12" class="tensor" stroke-width="2"/>
+<text x="870" y="232" text-anchor="middle" class="node-title">r</text>
+<text x="870" y="260" text-anchor="middle" class="body">[1,E]</text>
+
+<line x1="936" y1="244" x2="955" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="965" y="190" width="150" height="108" rx="12" class="operation" stroke-width="2"/>
+<text x="1040" y="224" text-anchor="middle" class="node-title">Softmax</text>
+<text x="1040" y="252" text-anchor="middle" class="body">over E experts</text>
+<text x="1040" y="278" text-anchor="middle" class="body">each row sums to 1</text>
+
+<line x1="1115" y1="244" x2="1135" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="1145" y="200" width="130" height="88" rx="12" class="tensor" stroke-width="2"/>
+<text x="1210" y="232" text-anchor="middle" class="node-title">p</text>
+<text x="1210" y="260" text-anchor="middle" class="body">[1,E]</text>
+
+<line x1="1275" y1="244" x2="1294" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="1304" y="190" width="160" height="108" rx="12" class="operation" stroke-width="2"/>
+<text x="1384" y="224" text-anchor="middle" class="node-title">top-k (k=1)</text>
+<text x="1384" y="252" text-anchor="middle" class="body">largest score</text>
+<text x="1384" y="278" text-anchor="middle" class="body">index + value</text>
+
+<line x1="1464" y1="244" x2="1480" y2="244" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="1490" y="200" width="140" height="88" rx="12" class="tensor" stroke-width="2"/>
+<text x="1560" y="232" text-anchor="middle" class="node-title">idx = 1</text>
+<text x="1560" y="260" text-anchor="middle" class="body">integer [1,1]</text>
+
+<path d="M 492 288 V 375 H 630 V 438" fill="none" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<text x="505" y="357" class="small">same u row is expert input</text>
+
+<path d="M 1560 288 V 395 H 694 V 438" fill="none" stroke="#7952b3" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#control)"/>
+<text x="1180" y="386" class="small" fill="#6941c6">idx selects expert module 1 (control only)</text>
+
+<path d="M 1210 288 V 330 H 1075 V 438" fill="none" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<text x="1088" y="352" class="small">selected p₁</text>
+
+<rect x="555" y="448" width="280" height="100" rx="12" class="expert" stroke-width="2" filter="url(#shadow)"/>
+<text x="695" y="480" text-anchor="middle" class="node-title">Expert 1(u)</text>
+<text x="695" y="508" text-anchor="middle" class="body">FFN: [1,H] → [1,H]</text>
+<text x="695" y="533" text-anchor="middle" class="small">only selected expert runs on this token</text>
+
+<line x1="835" y1="498" x2="857" y2="498" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="867" y="455" width="112" height="86" rx="12" class="tensor" stroke-width="2"/>
+<text x="923" y="487" text-anchor="middle" class="node-title">q</text>
+<text x="923" y="515" text-anchor="middle" class="body">[1,H]</text>
+
+<rect x="990" y="448" width="170" height="100" rx="12" class="router" stroke-width="2"/>
+<text x="1075" y="480" text-anchor="middle" class="node-title">ST weight w</text>
+<text x="1075" y="508" text-anchor="middle" class="formula">p₁−detach(p₁)+1</text>
+<text x="1075" y="533" text-anchor="middle" class="body">forward value = 1</text>
+
+<path d="M 923 541 V 565 H 1180 V 520 H 1190" fill="none" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<line x1="1160" y1="498" x2="1190" y2="498" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="1200" y="455" width="135" height="86" rx="12" class="operation" stroke-width="2"/>
+<text x="1267" y="487" text-anchor="middle" class="node-title">Multiply</text>
+<text x="1267" y="515" text-anchor="middle" class="body">m = w · q</text>
+
+<line x1="1335" y1="498" x2="1352" y2="498" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="1362" y="455" width="120" height="86" rx="12" class="tensor" stroke-width="2"/>
+<text x="1422" y="487" text-anchor="middle" class="node-title">m</text>
+<text x="1422" y="515" text-anchor="middle" class="body">[1,H]</text>
+
+<line x1="1482" y1="498" x2="1498" y2="498" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="1508" y="455" width="110" height="86" rx="12" class="operation" stroke-width="2"/>
+<text x="1563" y="487" text-anchor="middle" class="node-title">Add</text>
+<text x="1563" y="515" text-anchor="middle" class="body">h_attn + m</text>
+
+<line x1="1618" y1="498" x2="1635" y2="498" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="1645" y="455" width="90" height="86" rx="12" class="tensor" stroke-width="2"/>
+<text x="1690" y="487" text-anchor="middle" class="node-title">h_next</text>
+<text x="1690" y="515" text-anchor="middle" class="body">[1,H]</text>
+
+<path d="M 145 288 V 600 H 1563 V 541" fill="none" stroke="#1677a8" stroke-width="3" marker-end="url(#forward)"/>
+<rect x="250" y="577" width="205" height="32" rx="16" fill="#e8f5fb"/>
+<text x="352" y="599" text-anchor="middle" class="small">attention residual skip</text>
+
+<rect x="45" y="660" width="1710" height="350" rx="18" fill="#ffffff" stroke="#c2414b" stroke-width="2"/>
+<rect x="45" y="660" width="1710" height="44" rx="18" fill="#c2414b"/>
+<text x="68" y="689" class="section">BACKWARD: gradients flow through q and the straight-through weight, not through integer idx</text>
+
+<text x="90" y="738" class="small">Assume the later model/loss sends gradient gₘ = ∂L/∂m back to this MoE output.</text>
+
+<rect x="1350" y="765" width="310" height="100" rx="12" class="gradient-box" stroke-width="2"/>
+<text x="1505" y="800" text-anchor="middle" class="node-title">Incoming gradient</text>
+<text x="1505" y="832" text-anchor="middle" class="formula">gₘ = ∂L/∂m [1,H]</text>
+
+<line x1="1350" y1="815" x2="1315" y2="815" stroke="#c2414b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#gradient)"/>
+<rect x="1115" y="765" width="190" height="100" rx="12" class="gradient-box" stroke-width="2"/>
+<text x="1210" y="800" text-anchor="middle" class="node-title">Multiply backward</text>
+<text x="1210" y="832" text-anchor="middle" class="formula">m = w · q</text>
+
+<path d="M 1115 790 H 1065 V 750 H 1005" fill="none" stroke="#c2414b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#gradient)"/>
+<rect x="770" y="715" width="225" height="76" rx="12" class="gradient-box" stroke-width="2"/>
+<text x="882" y="746" text-anchor="middle" class="node-title">To expert output q</text>
+<text x="882" y="773" text-anchor="middle" class="formula">gq = w · gm</text>
+
+<path d="M 1115 840 H 1065 V 875 H 1005" fill="none" stroke="#c2414b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#gradient)"/>
+<rect x="770" y="832" width="225" height="82" rx="12" class="gradient-box" stroke-width="2"/>
+<text x="882" y="863" text-anchor="middle" class="node-title">To selected weight w</text>
+<text x="882" y="891" text-anchor="middle" class="formula">gw = sum(gm · q)</text>
+
+<line x1="770" y1="873" x2="730" y2="873" stroke="#c2414b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#gradient)"/>
+<rect x="505" y="832" width="215" height="82" rx="12" class="gradient-box" stroke-width="2"/>
+<text x="612" y="863" text-anchor="middle" class="node-title">Straight-through</text>
+<text x="612" y="891" text-anchor="middle" class="formula">dw/dp₁ = 1</text>
+
+<line x1="505" y1="873" x2="465" y2="873" stroke="#c2414b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#gradient)"/>
+<rect x="235" y="832" width="220" height="82" rx="12" class="gradient-box" stroke-width="2"/>
+<text x="345" y="863" text-anchor="middle" class="node-title">Router probability p₁</text>
+<text x="345" y="891" text-anchor="middle" class="body">back through softmax + W</text>
+
+<rect x="75" y="934" width="375" height="48" rx="10" fill="#f3edff" stroke="#7952b3" stroke-width="1.5"/>
+<text x="262" y="955" text-anchor="middle" class="small">No gradient through integer idx.</text>
+<text x="262" y="974" text-anchor="middle" class="small">Balance loss also trains regular scores p.</text>
+
+<rect x="520" y="934" width="480" height="48" rx="10" fill="#fff7e6" stroke="#d99000" stroke-width="1.5"/>
+<text x="760" y="955" text-anchor="middle" class="small">Expert path also sends gradient through Expert₁(u)</text>
+<text x="760" y="974" text-anchor="middle" class="small">to its weights and input u. The ST path uses u.detach().</text>
+
+<text x="1050" y="953" class="small">The top-1 choice is discrete; the selected weight supplies a surrogate router gradient.</text>
+</svg>
