@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2700" viewBox="0 0 1800 2700" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">MiniMind KV cache reuse during autoregressive generation</title>
+<desc id="svgDesc">A step-by-step diagram showing prompt prefill, per-layer key and value caches, one-token decoding, cache concatenation, grouped-query attention shapes, and the difference between generation with and without a KV cache.</desc>
+<defs>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#172033" flood-opacity="0.16"/>
+  </filter>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#344054"/>
+  </marker>
+  <marker id="cacheArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#1677a8"/>
+  </marker>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+    <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#d8dee9" stroke-width="1" opacity="0.38"/>
+  </pattern>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+    .title { font-size: 48px; font-weight: 800; }
+    .subtitle { font-size: 23px; font-weight: 500; fill: #475467; }
+    .section { font-size: 28px; font-weight: 800; fill: #ffffff; }
+    .section-note { font-size: 20px; font-weight: 650; fill: #ffffff; }
+    .node-title { font-size: 22px; font-weight: 700; }
+    .body { font-size: 17px; font-weight: 500; fill: #475467; }
+    .small { font-size: 15px; font-weight: 500; fill: #475467; }
+    .formula { font-size: 18px; font-weight: 700; }
+    .forward { stroke: #344054; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+    .cache-flow { stroke: #1677a8; stroke-width: 4; fill: none; marker-end: url(#cacheArrow); }
+    .loop { stroke: #6941c6; stroke-width: 3; fill: none; stroke-dasharray: 9 7; marker-end: url(#arrow); }
+    .input { fill: #ffffff; stroke: #667085; stroke-width: 2; }
+    .tensor { fill: #dff3ff; stroke: #1683b8; stroke-width: 2; }
+    .cache { fill: #e8f5fb; stroke: #1677a8; stroke-width: 2; }
+    .operation { fill: #f2edff; stroke: #6941c6; stroke-width: 2; }
+    .projection { fill: #e7f7f4; stroke: #16826c; stroke-width: 2; }
+    .warning { fill: #fff4d6; stroke: #d79b00; stroke-width: 2; }
+    .saved { fill: #e9f8ef; stroke: #18794e; stroke-width: 2; }
+    .recompute { fill: #ffe8e5; stroke: #d14f4f; stroke-width: 2; }
+  </style>
+</defs>
+
+<rect width="1800" height="2700" fill="#f7f8fb"/>
+<rect width="1800" height="2700" fill="url(#grid)"/>
+
+<!-- Header -->
+<text x="90" y="92" class="title">MiniMind KV Cache Reuse</text>
+<text x="90" y="132" class="subtitle">Prompt prefill once · append one K/V row per layer · decode one new token at a time</text>
+<rect x="1260" y="65" width="205" height="36" rx="18" fill="#e8f4ff"/>
+<text x="1362" y="90" font-size="17" font-weight="600" fill="#1261a0" text-anchor="middle">8 decoder layers</text>
+<rect x="1480" y="65" width="235" height="36" rx="18" fill="#e9f8ef"/>
+<text x="1597" y="90" font-size="17" font-weight="600" fill="#18794e" text-anchor="middle">4 KV heads × 96</text>
+
+<!-- Prefill -->
+<rect x="75" y="180" width="1650" height="570" rx="24" fill="#ffffff" stroke="#1683b8" stroke-width="3" filter="url(#shadow)"/>
+<rect x="75" y="180" width="1650" height="70" rx="24" fill="#1683b8"/>
+<text x="110" y="225" class="section">1 · PREFILL THE PROMPT ONCE</text>
+<text x="1690" y="225" class="section-note" text-anchor="end">past_key_values = None · process all T prompt tokens</text>
+
+<rect x="120" y="310" width="330" height="118" rx="12" class="input"/>
+<text x="285" y="345" class="node-title" text-anchor="middle">Prompt token IDs</text>
+<text x="285" y="381" class="formula" text-anchor="middle">[B, T]</text>
+<text x="285" y="411" class="body" text-anchor="middle">example: [I, like]</text>
+<line x1="450" y1="369" x2="510" y2="369" class="forward"/>
+
+<rect x="525" y="300" width="390" height="138" rx="12" class="operation"/>
+<text x="720" y="335" class="node-title" text-anchor="middle">Embedding + decoder layer</text>
+<text x="720" y="371" class="formula" text-anchor="middle">x [B, T, 768]</text>
+<text x="720" y="405" class="body" text-anchor="middle">same flow in each of 8 layers</text>
+<line x1="915" y1="369" x2="975" y2="369" class="forward"/>
+
+<rect x="990" y="285" width="670" height="168" rx="12" class="projection"/>
+<text x="1325" y="320" class="node-title" text-anchor="middle">Project Q, K, and V for every prompt position</text>
+<text x="1325" y="357" class="formula" text-anchor="middle">Q [B,T,8,96] · K [B,T,4,96] · V [B,T,4,96]</text>
+<text x="1325" y="391" class="body" text-anchor="middle">RMSNorm Q/K · apply RoPE to Q/K at positions 0 ... T-1</text>
+<text x="1325" y="425" class="small" text-anchor="middle">V is projected but is not rotated</text>
+
+<path d="M 1180 453 V 520 H 600 V 565" class="forward"/>
+<path d="M 1470 453 V 520 H 1360 V 565" class="cache-flow"/>
+
+<rect x="300" y="570" width="600" height="116" rx="12" class="operation"/>
+<text x="600" y="605" class="node-title" text-anchor="middle">Prompt self-attention</text>
+<text x="600" y="641" class="formula" text-anchor="middle">softmax(Q K^T / sqrt(96)) V</text>
+<text x="600" y="672" class="body" text-anchor="middle">produces prompt hidden states and next-token logits</text>
+
+<rect x="1050" y="570" width="620" height="116" rx="12" class="cache"/>
+<text x="1360" y="605" class="node-title" text-anchor="middle">Save this layer's compact cache</text>
+<text x="1360" y="641" class="formula" text-anchor="middle">past_kv = (K_rope, V) · each [B,T,4,96]</text>
+<text x="1360" y="672" class="body" text-anchor="middle">stored before K/V are repeated from 4 to 8 heads</text>
+
+<!-- Cache structure -->
+<rect x="75" y="800" width="1650" height="410" rx="24" fill="#ffffff" stroke="#1677a8" stroke-width="3" filter="url(#shadow)"/>
+<rect x="75" y="800" width="1650" height="70" rx="24" fill="#1677a8"/>
+<text x="110" y="845" class="section">2 · CACHE STRUCTURE RETURNED BY THE MODEL</text>
+<text x="1690" y="845" class="section-note" text-anchor="end">one independent (K, V) tuple per decoder layer</text>
+
+<rect x="125" y="930" width="440" height="190" rx="12" class="cache"/>
+<text x="345" y="967" class="node-title" text-anchor="middle">past_key_values</text>
+<text x="345" y="1007" class="formula" text-anchor="middle">list length = 8</text>
+<text x="165" y="1047" class="body">layer 0: (K0, V0)</text>
+<text x="165" y="1078" class="body">layer 1: (K1, V1)</text>
+<text x="165" y="1109" class="body">... layer 7: (K7, V7)</text>
+
+<line x1="565" y1="1025" x2="630" y2="1025" class="cache-flow"/>
+<rect x="645" y="920" width="520" height="210" rx="12" class="tensor"/>
+<text x="905" y="957" class="node-title" text-anchor="middle">Each layer at prompt length T</text>
+<text x="905" y="997" class="formula" text-anchor="middle">K: [B, T, 4, 96]</text>
+<text x="905" y="1034" class="formula" text-anchor="middle">V: [B, T, 4, 96]</text>
+<text x="905" y="1074" class="body" text-anchor="middle">sequence dimension grows during decoding</text>
+<text x="905" y="1105" class="small" text-anchor="middle">Q is not cached: old queries are never needed again</text>
+
+<line x1="1165" y1="1025" x2="1230" y2="1025" class="forward"/>
+<rect x="1245" y="920" width="430" height="210" rx="12" class="saved"/>
+<text x="1460" y="957" class="node-title" text-anchor="middle">Why 4 KV heads?</text>
+<text x="1460" y="997" class="formula" text-anchor="middle">GQA: 8 Q heads / 4 KV heads</text>
+<text x="1460" y="1034" class="body" text-anchor="middle">repeat factor = 2 only for attention</text>
+<text x="1460" y="1074" class="body" text-anchor="middle">cache remains compact at 4 heads</text>
+<text x="1460" y="1105" class="small" text-anchor="middle">half the KV memory of 8 independent KV heads</text>
+
+<rect x="360" y="1150" width="1080" height="42" rx="21" fill="#e9f8ef"/>
+<text x="900" y="1178" font-size="17" font-weight="650" fill="#18794e" text-anchor="middle">Causal invariant: appending position T cannot change any layer's hidden states or cached K/V at positions &lt; T</text>
+
+<!-- Decode -->
+<rect x="75" y="1260" width="1650" height="850" rx="24" fill="#ffffff" stroke="#6941c6" stroke-width="3" filter="url(#shadow)"/>
+<rect x="75" y="1260" width="1650" height="70" rx="24" fill="#6941c6"/>
+<text x="110" y="1305" class="section">3 · REUSE THE CACHE FOR ONE DECODE STEP</text>
+<text x="1690" y="1305" class="section-note" text-anchor="end">past_len = T · process only the newly appended token</text>
+
+<rect x="120" y="1380" width="450" height="126" rx="12" class="input"/>
+<text x="345" y="1415" class="node-title" text-anchor="middle">Full generated ID history</text>
+<text x="345" y="1451" class="formula" text-anchor="middle">input_ids [B, T+1]</text>
+<text x="345" y="1483" class="body" text-anchor="middle">[I, like, pizza]</text>
+<line x1="570" y1="1443" x2="630" y2="1443" class="forward"/>
+
+<rect x="645" y="1380" width="500" height="126" rx="12" class="warning"/>
+<text x="895" y="1415" class="node-title" text-anchor="middle">Slice away cached IDs</text>
+<text x="895" y="1451" class="formula" text-anchor="middle">input_ids[:, past_len:]</text>
+<text x="895" y="1483" class="body" text-anchor="middle">only [pizza] enters the model · shape [B,1]</text>
+<line x1="1145" y1="1443" x2="1205" y2="1443" class="forward"/>
+
+<rect x="1220" y="1370" width="460" height="146" rx="12" class="projection"/>
+<text x="1450" y="1405" class="node-title" text-anchor="middle">Compute only new Q, K, V</text>
+<text x="1450" y="1441" class="formula" text-anchor="middle">Q_new [B,1,8,96]</text>
+<text x="1450" y="1474" class="formula" text-anchor="middle">K_new, V_new [B,1,4,96]</text>
+<text x="1450" y="1503" class="small" text-anchor="middle">RoPE position starts at T</text>
+
+<path d="M 1450 1516 V 1565 H 1260 V 1595" class="forward"/>
+<path d="M 680 1120 V 1550 H 540 V 1595" class="cache-flow"/>
+
+<rect x="220" y="1600" width="640" height="142" rx="12" class="cache"/>
+<text x="540" y="1635" class="node-title" text-anchor="middle">Append along sequence dimension</text>
+<text x="540" y="1671" class="formula" text-anchor="middle">K_all = cat(K_cache, K_new, dim=1)</text>
+<text x="540" y="1705" class="formula" text-anchor="middle">V_all = cat(V_cache, V_new, dim=1)</text>
+<text x="540" y="1733" class="body" text-anchor="middle">new cache shapes: [B, T+1, 4, 96]</text>
+
+<rect x="940" y="1600" width="640" height="142" rx="12" class="operation"/>
+<text x="1260" y="1635" class="node-title" text-anchor="middle">Prepare grouped-query attention</text>
+<text x="1260" y="1671" class="formula" text-anchor="middle">repeat K_all and V_all × 2</text>
+<text x="1260" y="1705" class="formula" text-anchor="middle">Q [B,8,1,96] · K/V [B,8,T+1,96]</text>
+<text x="1260" y="1733" class="body" text-anchor="middle">repetition is temporary; stored cache stays at 4 heads</text>
+
+<path d="M 860 1671 H 925" class="forward"/>
+<line x1="1260" y1="1742" x2="1260" y2="1790" class="forward"/>
+<rect x="890" y="1795" width="740" height="128" rx="12" class="operation"/>
+<text x="1260" y="1830" class="node-title" text-anchor="middle">New query attends to every cached position</text>
+<text x="1260" y="1866" class="formula" text-anchor="middle">scores [B,8,1,T+1] = Q_new K_all^T / sqrt(96)</text>
+<text x="1260" y="1898" class="body" text-anchor="middle">output exists only for the new token, but uses old and new values</text>
+
+<path d="M 890 1859 H 590 V 1950" class="forward"/>
+<rect x="300" y="1955" width="580" height="110" rx="12" class="saved"/>
+<text x="590" y="1990" class="node-title" text-anchor="middle">Next-token logits and sampling</text>
+<text x="590" y="2026" class="formula" text-anchor="middle">[B,1,6400] -&gt; choose one token</text>
+<text x="590" y="2055" class="small" text-anchor="middle">append token ID to the full history</text>
+
+<path d="M 880 2010 H 1030" class="forward"/>
+<rect x="1045" y="1955" width="500" height="110" rx="12" class="cache"/>
+<text x="1295" y="1990" class="node-title" text-anchor="middle">Return updated past_key_values</text>
+<text x="1295" y="2026" class="formula" text-anchor="middle">8 layers × (K_all, V_all)</text>
+<text x="1295" y="2055" class="small" text-anchor="middle">becomes input cache for the next iteration</text>
+
+<path d="M 1295 2065 V 2088 H 1645 V 1443 H 1680" class="loop"/>
+
+<!-- Comparison -->
+<rect x="75" y="2160" width="1650" height="390" rx="24" fill="#ffffff" stroke="#d79b00" stroke-width="3" filter="url(#shadow)"/>
+<rect x="75" y="2160" width="1650" height="70" rx="24" fill="#d79b00"/>
+<text x="110" y="2205" class="section">4 · WHAT IS SAVED, AND WHAT STILL GROWS</text>
+<text x="1690" y="2205" class="section-note" text-anchor="end">cache removes recomputation; attention still reads the history</text>
+
+<rect x="120" y="2280" width="720" height="205" rx="12" class="recompute"/>
+<text x="480" y="2318" class="node-title" text-anchor="middle">Without KV cache</text>
+<text x="480" y="2358" class="formula" text-anchor="middle">step T+1: process tokens 0 ... T again</text>
+<text x="480" y="2394" class="body" text-anchor="middle">recompute embeddings, Q, K, V, attention, and MLP</text>
+<text x="480" y="2428" class="body" text-anchor="middle">for every previous token in every layer</text>
+<text x="480" y="2462" font-size="18" font-weight="700" fill="#b42318" text-anchor="middle">wastes repeated projection and block computation</text>
+
+<rect x="960" y="2280" width="720" height="205" rx="12" class="saved"/>
+<text x="1320" y="2318" class="node-title" text-anchor="middle">With KV cache</text>
+<text x="1320" y="2358" class="formula" text-anchor="middle">step T+1: process token T only</text>
+<text x="1320" y="2394" class="body" text-anchor="middle">reuse old K/V; compute one new Q/K/V row and one MLP row</text>
+<text x="1320" y="2428" class="body" text-anchor="middle">new Q still scores all T+1 cached keys and reads their values</text>
+<text x="1320" y="2462" font-size="18" font-weight="700" fill="#18794e" text-anchor="middle">less compute in exchange for growing cache memory</text>
+
+<!-- Footer -->
+<rect x="75" y="2600" width="1650" height="72" rx="14" fill="#172033" filter="url(#shadow)"/>
+<text x="110" y="2645" font-size="19" font-weight="650" fill="#ffffff">Per layer: 2 × B × T × 4 × 96 elements</text>
+<text x="680" y="2645" font-size="19" font-weight="650" fill="#ffffff">8 layers, BF16: about 12 KiB per cached token per batch item</text>
+<text x="1690" y="2645" font-size="21" font-weight="800" fill="#74e0a7" text-anchor="end">cache K and V · never cache Q</text>
+</svg>
